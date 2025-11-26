@@ -1,0 +1,52 @@
+# SHA-256 Implementation in C++
+
+> A "from scratch" implementation of the Secure Hash Algorithm (SHA-256) following the NIST FIPS 180-4 standard.
+
+## 📌 Project Overview
+This project is an educational initiative to master the low-level cryptographic primitives that power Blockchain technology (Bitcoin, Ethereum). Instead of using libraries like OpenSSL, I re-implemented the algorithm to understand exactly how data is digested, padded, and hashed at the bit level.
+
+**Goal:** No external crypto libraries, just pure C++ logic and memory management.
+
+## ⚙️ How It Works (Under the Hood)
+
+SHA-256 processes data in **512-bit blocks**. Here is the precise step-by-step logic implemented in this C++ codebase:
+
+### 1. Pre-processing (Padding)
+Since the algorithm requires blocks of exact size (64 bytes), the raw input must be padded.
+- **Append '1':** A single bit `1` is added to the end of the message (implemented as `0x80` byte).
+- **Append '0's:** Zeros are added until the message is exactly 64 bits shy of a multiple of 512.
+- **Append Length:** The original message length (in bits) is appended at the very end as a **64-bit Big-Endian integer**.
+- *C++ Specifics:* Used `std::vector<uint8_t>` for dynamic buffer management and bitwise shifts `>>` to enforce Big-Endian encoding.
+
+### 2. Message Schedule
+The 512-bit block is decomposed into 16 words of 32 bits ($W_0$ to $W_{15}$).
+- These are expanded into 64 words ($W_{16}$ to $W_{63}$) using Sigma functions ($\sigma_0, \sigma_1$).
+- This ensures the "Avalanche Effect": a single bit change in the input completely alters the expansion.
+
+### 3. Compression Function
+This is the core engine. For 64 rounds, the algorithm scrambles the internal state variables ($a$ through $h$) using:
+- **Bitwise Rotations (ROTR):** Circular shifts (crucial difference from standard `>>` shifts).
+- **Logical Functions:**
+  - `Ch(x, y, z)`: Choose function (conditional selection bits).
+  - `Maj(x, y, z)`: Majority function (bits occurrence).
+  - `Σ0` and `Σ1`: Large rotations and XORs.
+
+### 4. State Update
+After processing a block, the internal state ($H_0$ to $H_7$) is updated by adding the compressed results to the previous state.
+- *Note:* Additions are performed modulo $2^{32}$ (standard `uint32_t` overflow behavior in C++).
+
+## 🛠️ Technical Implementation Details
+
+- **Type Safety:** Strict usage of `<cstdint>` (`uint8_t`, `uint32_t`, `uint64_t`) to guarantee consistent behavior across different architectures (x86 vs ARM).
+- **Memory Management:** Efficient use of `std::vector` to prevent buffer overflows during padding.
+- **Bitwise Operations:** Heavy usage of XOR (`^`), AND (`&`), NOT (`~`), and custom Rotation macros.
+
+## 🚀 How to Build & Run
+
+### Prerequisites
+- A C++ compiler (g++, clang++)
+- Make (optional)
+
+### Compilation
+```bash
+g++ -o sha256 main.cpp sha256.cpp -std=c++11
